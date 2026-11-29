@@ -457,6 +457,7 @@ function attack(u,target,dt){
  }
  if(u.cooldown>0)return;
  u.cooldown=u.rate*(u.boost>0?.65:1);
+  u.attackAnim=.24;
  const dmg=u.damage*(u.boost>0?1.8:1);
  if(u.type==='archer'||u.type==='crossbow'||u.type==='rifle'||u.type==='gunner'){
   shots.push({x:u.x,y:u.y,target,team:u.team,damage:dmg,speed:300,life:2});
@@ -617,7 +618,11 @@ function drawUnit(u){
  const light=enemy?'#f2a18a':'#9be0ff';
  const dark=enemy?'#572b2b':'#173d63';
  const metal='#c6c9c2', leather='#554638';
- ctx.save();ctx.translate(u.x,u.y);
+ const tick=performance.now()/1000+(u.id||0)*.37;
+  const stride=u.walking?Math.sin(tick*15)*4:Math.sin(tick*2)*.45;
+  const bob=u.walking?Math.abs(Math.sin(tick*15))*2.2:Math.sin(tick*2)*.6;
+  const swing=u.attackAnim>0?Math.sin((.24-u.attackAnim)/.24*Math.PI)*1.05:0;
+  ctx.save();ctx.translate(u.x,u.y+bob);
  ctx.shadowColor='#08110dcc';ctx.shadowBlur=10;ctx.shadowOffsetY=6;
  ctx.fillStyle='#111a18aa';ctx.beginPath();ctx.ellipse(0,10,19,7,0,0,Math.PI*2);ctx.fill();
  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
@@ -641,9 +646,10 @@ function drawUnit(u){
   // Infantry body, helmet, backpack and class-specific weapon
   armor();head(0,-13,5);
   ctx.fillStyle=dark;ctx.fillRect(-7,-5,14,4);
-  line(-6,-1,-11,8,leather,3);line(6,-1,11,8,leather,3);
-  if(u.type==='spear'){line(8,-5,18,-24,'#8b704d',3);line(15,-21,20,-28,metal,2);}
-  if(u.type==='swordsman'){line(7,-5,17,-20,metal,4);line(11,-11,17,-8,leather,3);}
+  line(-6,-1,-11-stride,8,leather,3);line(6,-1,11+stride,8,leather,3);
+   line(-5,-5,-10-swing*5,-1,main,3);
+  if(u.type==='spear'){line(8,-5,18+swing*8,-24,'#8b704d',3);line(15+swing*8,-21,20+swing*8,-28,metal,2);}
+  if(u.type==='swordsman'){line(7,-5,17+swing*7,-20+swing*3,metal,4);line(11,-11,17,-8,leather,3);}
   if(u.type==='archer'){ctx.strokeStyle=leather;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-8,10,-1.2,1.2);ctx.stroke();line(7,-18,18,2,'#e8d6b0',1);}
   if(u.type==='crossbow'){ctx.fillStyle=leather;ctx.fillRect(4,-7,17,7);line(7,-12,20,-12,metal,2);line(13,-17,13,-3,metal,2);}
   if(u.type==='rifle'||u.type==='gunner'){line(4,-5,22,-12,'#303b40',4);line(8,-1,13,5,leather,3);if(u.type==='gunner'){ctx.fillStyle='#333d42';ctx.fillRect(-12,-2,7,10);}}
@@ -653,7 +659,7 @@ function drawUnit(u){
   // Horse silhouette with armored rider
   ctx.fillStyle='#79583e';ctx.beginPath();ctx.ellipse(-1,0,16,8,-.1,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.fillStyle='#5a3f30';ctx.beginPath();ctx.ellipse(12,-7,7,5,-.6,0,Math.PI*2);ctx.fill();ctx.stroke();
-  line(-10,5,-13,14,'#49382d',3);line(2,6,4,14,'#49382d',3);line(9,4,12,12,'#49382d',3);
+  line(-10,5,-13-stride,14,'#49382d',3);line(2,6,4+stride,14,'#49382d',3);line(9,4,12-stride,12,'#49382d',3);
   ctx.fillStyle=main;ctx.beginPath();ctx.roundRect(-5,-15,13,12,3);ctx.fill();ctx.stroke();
   head(2,-20,5);line(8,-14,18,-27,metal,3);
   if(u.type==='knight'){ctx.fillStyle=metal;ctx.fillRect(-4,-26,12,5);line(-2,-25,-7,-31,light,2);}
