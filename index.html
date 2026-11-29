@@ -612,37 +612,73 @@ function drawBase(x,y,team,hp){
 }
 
 function drawUnit(u){
- const teamColor=u.team?'#bd594b':'#5ba6dc';
+ const d=DATA[u.type], enemy=u.team===1;
+ const main=enemy?'#b84c43':'#3989c9';
+ const light=enemy?'#f2a18a':'#9be0ff';
+ const dark=enemy?'#572b2b':'#173d63';
+ const metal='#c6c9c2', leather='#554638';
  ctx.save();ctx.translate(u.x,u.y);
- ctx.fillStyle='#17231c77';
- ctx.beginPath();ctx.ellipse(0,8,15,6,0,0,Math.PI*2);ctx.fill();
+ ctx.shadowColor='#08110dcc';ctx.shadowBlur=10;ctx.shadowOffsetY=6;
+ ctx.fillStyle='#111a18aa';ctx.beginPath();ctx.ellipse(0,10,19,7,0,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  if(u===selected){
-  ctx.strokeStyle='#ffe16a';ctx.lineWidth=3;
-  ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#ffe16a';ctx.lineWidth=2.5;ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.ellipse(0,2,25,19,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ffe16a';ctx.font='bold 12px sans-serif';ctx.fillText('▼',-4,-31);
  }
- ctx.fillStyle=teamColor;
- if(u.type==='tank'||u.type==='artillery'||u.type==='catapult'){
-  ctx.fillRect(-15,-9,30,18);
-  ctx.fillStyle='#303a35';ctx.fillRect(-18,7,36,5);
-  ctx.fillStyle='#d8d4bd';ctx.fillRect(0,-4,19,5);
- }else if(u.type==='knight'||u.type==='cavalry'){
-  ctx.fillRect(-12,-9,25,17);
-  ctx.fillStyle='#e1d7bd';ctx.beginPath();ctx.arc(2,-10,7,0,7);ctx.fill();
- }else{
-  ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#eadbbd';ctx.beginPath();ctx.arc(0,-5,5,0,7);ctx.fill();
-  ctx.strokeStyle='#514333';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(9,9);ctx.stroke();
+ // Ground shadow and faction-colored base rim
+ ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(0,4,14,10,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=main;ctx.beginPath();ctx.ellipse(0,2,12,8,0,0,Math.PI*2);ctx.fill();
+ const metalGrad=ctx.createLinearGradient(-12,-15,12,13);
+ metalGrad.addColorStop(0,light);metalGrad.addColorStop(.5,main);metalGrad.addColorStop(1,dark);
+ ctx.fillStyle=metalGrad;ctx.strokeStyle='#20231f';ctx.lineWidth=2;
+ const circle=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
+ const line=(x1,y1,x2,y2,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+ const head=(x,y,r=5)=>{circle(x,y,r,'#d8b58e');ctx.strokeStyle='#45372d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,Math.PI,Math.PI*2);ctx.stroke();};
+ const armor=()=>{ctx.fillStyle=metalGrad;ctx.beginPath();ctx.roundRect(-8,-9,16,18,4);ctx.fill();ctx.stroke();};
+ switch(u.type){
+ case 'spear': case 'swordsman': case 'rifle': case 'archer': case 'crossbow': case 'gunner': case 'medic': case 'fieldmedic':
+  // Infantry body, helmet, backpack and class-specific weapon
+  armor();head(0,-13,5);
+  ctx.fillStyle=dark;ctx.fillRect(-7,-5,14,4);
+  line(-6,-1,-11,8,leather,3);line(6,-1,11,8,leather,3);
+  if(u.type==='spear'){line(8,-5,18,-24,'#8b704d',3);line(15,-21,20,-28,metal,2);}
+  if(u.type==='swordsman'){line(7,-5,17,-20,metal,4);line(11,-11,17,-8,leather,3);}
+  if(u.type==='archer'){ctx.strokeStyle=leather;ctx.lineWidth=2;ctx.beginPath();ctx.arc(13,-8,10,-1.2,1.2);ctx.stroke();line(7,-18,18,2,'#e8d6b0',1);}
+  if(u.type==='crossbow'){ctx.fillStyle=leather;ctx.fillRect(4,-7,17,7);line(7,-12,20,-12,metal,2);line(13,-17,13,-3,metal,2);}
+  if(u.type==='rifle'||u.type==='gunner'){line(4,-5,22,-12,'#303b40',4);line(8,-1,13,5,leather,3);if(u.type==='gunner'){ctx.fillStyle='#333d42';ctx.fillRect(-12,-2,7,10);}}
+  if(u.type==='medic'||u.type==='fieldmedic'){ctx.fillStyle='#f2eee2';ctx.fillRect(-5,-19,10,5);ctx.fillStyle='#c83e36';ctx.fillRect(-1,-19,3,5);ctx.fillRect(-5,-17,10,2);ctx.fillStyle='#e9e2d0';ctx.fillRect(-12,-2,5,9);}
+  break;
+ case 'cavalry': case 'knight':
+  // Horse silhouette with armored rider
+  ctx.fillStyle='#79583e';ctx.beginPath();ctx.ellipse(-1,0,16,8,-.1,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#5a3f30';ctx.beginPath();ctx.ellipse(12,-7,7,5,-.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+  line(-10,5,-13,14,'#49382d',3);line(2,6,4,14,'#49382d',3);line(9,4,12,12,'#49382d',3);
+  ctx.fillStyle=main;ctx.beginPath();ctx.roundRect(-5,-15,13,12,3);ctx.fill();ctx.stroke();
+  head(2,-20,5);line(8,-14,18,-27,metal,3);
+  if(u.type==='knight'){ctx.fillStyle=metal;ctx.fillRect(-4,-26,12,5);line(-2,-25,-7,-31,light,2);}
+  break;
+ case 'catapult': case 'artillery':
+  // Siege chassis, wheels, frame and barrel
+  ctx.fillStyle='#493c30';ctx.fillRect(-15,-4,30,10);
+  circle(-10,8,6,'#292d2c');circle(10,8,6,'#292d2c');
+  ctx.fillStyle='#8b6946';ctx.fillRect(-11,-12,22,8);
+  if(u.type==='catapult'){line(-7,-10,0,-24,'#6f5033',4);line(0,-24,14,-18,'#6f5033',3);circle(15,-18,3,'#2b2924');}
+  else{ctx.fillStyle='#424d53';ctx.beginPath();ctx.roundRect(-3,-19,24,8,3);ctx.fill();ctx.stroke();line(12,-15,23,-19,'#252b30',4);circle(-8,-13,3,'#d6ad61');}
+  break;
+ case 'tank':
+  ctx.fillStyle='#303b3c';ctx.beginPath();ctx.roundRect(-19,-7,38,17,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#596b5e';ctx.fillRect(-14,-13,27,12);ctx.strokeRect(-14,-13,27,12);
+  ctx.fillStyle='#9aa99a';ctx.fillRect(-8,-17,13,5);line(5,-14,23,-19,'#354047',5);
+  for(let x=-13;x<=11;x+=8)circle(x,10,2,'#abb0a3');
+  break;
  }
- if(u.type==='medic'||u.type==='fieldmedic'){
-  ctx.fillStyle='white';ctx.fillRect(-3,-17,6,14);ctx.fillRect(-7,-13,14,5);
- }
- ctx.fillStyle='#172019';ctx.fillRect(-13,-22,26,4);
- ctx.fillStyle='#77dc7d';ctx.fillRect(-13,-22,26*clamp(u.hp/u.max,0,1),4);
- if(u.shield>0){
-  ctx.strokeStyle='#d8eaff';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.stroke();
- }
+ // Small faction pennant, readable health bar and active status effects
+ ctx.fillStyle=main;ctx.fillRect(-3,-29,2,9);ctx.beginPath();ctx.moveTo(-1,-29);ctx.lineTo(8,-26);ctx.lineTo(-1,-23);ctx.fill();
+ ctx.fillStyle='#101713';ctx.fillRect(-15,-34,30,5);
+ ctx.fillStyle='#70e080';ctx.fillRect(-14,-33,28*clamp(u.hp/u.max,0,1),3);
+ if(u.shield>0){ctx.strokeStyle='#c9eaff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-3,22,0,Math.PI*2);ctx.stroke();}
+ if(u.boost>0){ctx.strokeStyle='#ffc85c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-3,25,0,Math.PI*2);ctx.stroke();}
  ctx.restore();
 }
 
