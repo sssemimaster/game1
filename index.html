@@ -36,7 +36,20 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .rotate-card{max-width:340px;border:1px solid #81936d;border-radius:18px;background:#203329;padding:28px;box-shadow:0 20px 70px #0009}
 .rotate-icon{font-size:54px;display:block;margin-bottom:12px;animation:turnphone 1.8s ease-in-out infinite alternate}
 @keyframes turnphone{from{transform:rotate(0)}to{transform:rotate(90deg)}}
-@media(orientation:portrait) and (max-width:900px){.rotate-notice{display:flex}.app{visibility:hidden}}
+@media(orientation:portrait) and (max-width:900px){.rotate-notice{display:flex}}
+@media(max-width:900px) and (orientation:landscape){
+ header{padding:4px 7px;gap:5px;flex-wrap:nowrap}
+ .brand{font-size:12px;letter-spacing:.5px}
+ .stats{gap:6px;font-size:10px;flex:1;justify-content:center}
+ .tools{gap:3px}
+ .btn{padding:5px 7px;font-size:12px}
+ .bottom{padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+ .action{min-width:75px;padding:5px 7px;font-size:11px}
+ .action small{font-size:9px}
+ .message{font-size:10px;min-height:13px;margin-top:2px}
+ .hint{font-size:9px;padding:4px 6px}
+}
+@media(max-width:900px){html,body{width:100%;height:100%;overscroll-behavior:none}.app{height:100dvh;min-height:100svh}}
 @media(min-width:800px){.action{min-width:105px}.bottom{padding:10px 14px}}
 </style>
 </head>
@@ -57,8 +70,6 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
   <button class="btn" id="full">⛶</button>
  </div>
 </header>
-<div class="rotate-notice" id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><h2>가로 화면으로 플레이하세요</h2><p>AGE FRONTIER는 넓은 전장을 위해 가로 모드를 지원합니다.<br>휴대폰을 옆으로 돌려주세요.</p></div></div>
-
 <section class="stage" id="stage">
  <canvas id="game"></canvas>
  <div class="hint">유닛 선택 → 지면 터치로 이동 · 두 손가락 확대/축소</div>
@@ -77,6 +88,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
  <div class="message" id="msg">전투를 시작하세요.</div>
 </footer>
 </main>
+<div class="rotate-notice" id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><h2>가로 화면으로 플레이하세요</h2><p>휴대폰을 옆으로 돌려주세요.<br>기기에서 지원하면 전체 화면과 가로 방향을 자동으로 요청합니다.</p><button class="btn" id="rotateStart">가로 모드로 시작</button></div></div>
 
 <script>
 (()=>{
@@ -96,6 +108,7 @@ let nextId=1;
 const AGE_NAMES=['원시','중세','산업'];
 const AGE_COST=[150,350];
 const MAX_UNITS=20;
+const ENEMY_MAX_UNITS=16;
 
 const DATA={
 spear:{name:'창병',cost:30,hp:90,damage:13,range:27,speed:43,rate:1.05,icon:'♟',color:'#77b9e8',skill:'방패 진형',cd:18,desc:'8초간 받는 피해 65% 감소'},
@@ -153,7 +166,7 @@ function makeUnit(team,type,x,y){
 
 function setup(){
  units=[];shots=[];effects=[];
-gold=120;enemyGold=120;age=0;enemyAge=0;
+gold=120;enemyGold=90;age=0;enemyAge=0;
 bases=[{hp:500,max:500},{hp:500,max:500}];
 selected=null;ended=false;
 incomeTimer=0;enemyTimer=0;enemyAgeTimer=0;
@@ -225,7 +238,7 @@ function buyUnit(type,team){
  }
  const x=team===0?145:855;
  const unit=makeUnit(team,type,x,285+(Math.random()-.5)*70);
- if(team===1){unit.hp*=1.12;unit.max*=1.12;unit.damage*=1.12;}
+ 
  units.push(unit);
  updateUI();
  if(team===0)say(DATA[type].name+' 생산 완료');
@@ -475,15 +488,15 @@ function update(dt){
  if(incomeTimer>=3){
   const n=Math.floor(incomeTimer/3);
   gold+=n*5;
-  enemyGold+=n*8;
+  enemyGold+=n*4;
   incomeTimer%=3;
  }
 
  enemyTimer+=dt;
- if(enemyTimer>=3.8){
+ if(enemyTimer>=5.2){
   enemyTimer=0;
   const roster=ROSTER[enemyAge];
-  if(teamCount(1)<MAX_UNITS&&roster.length){
+  if(teamCount(1)<ENEMY_MAX_UNITS&&roster.length){
    const affordable=roster.filter(t=>DATA[t].cost<=enemyGold);
    if(affordable.length){
     const type=affordable[Math.floor(Math.random()*affordable.length)];
@@ -493,7 +506,7 @@ function update(dt){
  }
 
  enemyAgeTimer+=dt;
- if(enemyAge<2&&enemyAgeTimer>(enemyAge===0?48:82)){
+ if(enemyAge<2&&enemyAgeTimer>(enemyAge===0?70:120)){
   enemyAgeTimer=0;
   enemyUpgrade();
  }
@@ -738,13 +751,25 @@ function loop(t){
  update(dt);draw();
  requestAnimationFrame(loop);
 }
+async function requestLandscape(){
+ try{
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+ }catch(e){}
+ try{
+  if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+ }catch(e){}
+ setTimeout(resize,150);
+}
 function startGame(){
- try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});}catch(e){}
+ requestLandscape();
  $('overlay').classList.add('hidden');
  setup();running=true;last=performance.now();
  requestAnimationFrame(loop);
 }
 $('start').onclick=startGame;
+$('rotateStart').onclick=async()=>{await requestLandscape();if(window.matchMedia('(orientation:landscape)').matches)$('rotateNotice').style.display='none';};
+window.addEventListener('orientationchange',()=>{setTimeout(()=>{resize();if(window.matchMedia('(orientation:landscape)').matches)$('rotateNotice').style.display='none';else $('rotateNotice').style.display='flex';},250);});
+window.addEventListener('resize',()=>{resize();if(window.matchMedia('(orientation:landscape)').matches)$('rotateNotice').style.display='none';else if(window.matchMedia('(max-width:900px)').matches)$('rotateNotice').style.display='flex';});
 setup();
 })();
 </script>
