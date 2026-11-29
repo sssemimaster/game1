@@ -32,6 +32,11 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .panel h1{color:#e5e9bd;margin-top:0}
 .panel p{line-height:1.6;color:#d4dfd0}
 .hidden{display:none}
+.rotate-notice{display:none;position:fixed;inset:0;z-index:50;background:linear-gradient(145deg,#101a14,#263c2c);color:#f5f5e9;align-items:center;justify-content:center;text-align:center;padding:28px}
+.rotate-card{max-width:340px;border:1px solid #81936d;border-radius:18px;background:#203329;padding:28px;box-shadow:0 20px 70px #0009}
+.rotate-icon{font-size:54px;display:block;margin-bottom:12px;animation:turnphone 1.8s ease-in-out infinite alternate}
+@keyframes turnphone{from{transform:rotate(0)}to{transform:rotate(90deg)}}
+@media(orientation:portrait) and (max-width:900px){.rotate-notice{display:flex}.app{visibility:hidden}}
 @media(min-width:800px){.action{min-width:105px}.bottom{padding:10px 14px}}
 </style>
 </head>
@@ -52,6 +57,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
   <button class="btn" id="full">⛶</button>
  </div>
 </header>
+<div class="rotate-notice" id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><h2>가로 화면으로 플레이하세요</h2><p>AGE FRONTIER는 넓은 전장을 위해 가로 모드를 지원합니다.<br>휴대폰을 옆으로 돌려주세요.</p></div></div>
 
 <section class="stage" id="stage">
  <canvas id="game"></canvas>
@@ -81,7 +87,7 @@ const canvas=$('game'),ctx=canvas.getContext('2d'),stage=$('stage');
 const W=1000,H=560;
 let dpr=1,zoom=1,camera={x:0,y:0};
 let gold=120,enemyGold=120,age=0,enemyAge=0;
-let bases=[{hp:100,max:100},{hp:100,max:100}];
+let bases=[{hp:500,max:500},{hp:500,max:500}];
 let units=[],shots=[],effects=[];
 let selected=null,running=false,ended=false,last=0;
 let incomeTimer=0,enemyTimer=0,enemyAgeTimer=0;
@@ -148,7 +154,7 @@ function makeUnit(team,type,x,y){
 function setup(){
  units=[];shots=[];effects=[];
 gold=120;enemyGold=120;age=0;enemyAge=0;
-bases=[{hp:100,max:100},{hp:100,max:100}];
+bases=[{hp:500,max:500},{hp:500,max:500}];
 selected=null;ended=false;
 incomeTimer=0;enemyTimer=0;enemyAgeTimer=0;
 nextId=1;
@@ -164,7 +170,7 @@ renderShop();updateUI();draw();
 function updateUI(){
  $('gold').textContent=Math.floor(gold);
  $('age').textContent=AGE_NAMES[age];
- $('hp').textContent=Math.ceil(bases[0].hp);
+ $('hp').textContent=Math.ceil(bases[0].hp/bases[0].max*100);
  $('count').textContent=teamCount(0)+'/'+MAX_UNITS;
  const upgrade=$('upgrade');
  if(upgrade){
@@ -218,7 +224,9 @@ function buyUnit(type,team){
   enemyGold-=cost;
  }
  const x=team===0?145:855;
- units.push(makeUnit(team,type,x,285+(Math.random()-.5)*70));
+ const unit=makeUnit(team,type,x,285+(Math.random()-.5)*70);
+ if(team===1){unit.hp*=1.12;unit.max*=1.12;unit.damage*=1.12;}
+ units.push(unit);
  updateUI();
  if(team===0)say(DATA[type].name+' 생산 완료');
 }
@@ -228,7 +236,7 @@ function upgradeAge(){
  gold-=AGE_COST[age];
  age++;
  convertArmy(0,age);
- bases[0].max+=25;bases[0].hp=Math.min(bases[0].max,bases[0].hp+25);
+ bases[0].max+=100;bases[0].hp=Math.min(bases[0].max,bases[0].hp+100);
  renderShop();updateUI();
  say(AGE_NAMES[age]+' 시대 발전! 기존 병력이 새 시대 유닛으로 전환되었습니다.');
 }
@@ -238,7 +246,7 @@ function enemyUpgrade(){
  enemyGold-=AGE_COST[enemyAge];
  enemyAge++;
  convertArmy(1,enemyAge);
- bases[1].max+=25;bases[1].hp=Math.min(bases[1].max,bases[1].hp+25);
+ bases[1].max+=100;bases[1].hp=Math.min(bases[1].max,bases[1].hp+100);
 }
 
 function convertArmy(team,newAge){
@@ -466,12 +474,12 @@ function update(dt){
  if(incomeTimer>=3){
   const n=Math.floor(incomeTimer/3);
   gold+=n*5;
-  enemyGold+=n*5;
+  enemyGold+=n*8;
   incomeTimer%=3;
  }
 
  enemyTimer+=dt;
- if(enemyTimer>=4.8){
+ if(enemyTimer>=3.8){
   enemyTimer=0;
   const roster=ROSTER[enemyAge];
   if(teamCount(1)<MAX_UNITS&&roster.length){
@@ -484,7 +492,7 @@ function update(dt){
  }
 
  enemyAgeTimer+=dt;
- if(enemyAge<2&&enemyAgeTimer>(enemyAge===0?65:115)){
+ if(enemyAge<2&&enemyAgeTimer>(enemyAge===0?48:82)){
   enemyAgeTimer=0;
   enemyUpgrade();
  }
@@ -599,7 +607,7 @@ function drawBase(x,y,team,hp){
   ctx.fillStyle='#d7b36b';ctx.fillRect(-8,-24,16,22);
  }
  ctx.fillStyle=col;ctx.fillRect(-38,-80,76,7);
- ctx.fillStyle='#7ee080';ctx.fillRect(-38,-80,76*clamp(hp/100,0,1),7);
+ ctx.fillStyle='#7ee080';ctx.fillRect(-38,-80,76*clamp(hp/(team===0?bases[0].max:bases[1].max),0,1),7);
  ctx.restore();
 }
 
@@ -688,6 +696,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 function startGame(){
+ try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});}catch(e){}
  $('overlay').classList.add('hidden');
  setup();running=true;last=performance.now();
  requestAnimationFrame(loop);
